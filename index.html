@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inteligência Artificial na Escola — Desafio Final</title>
+
+  <!-- Fonte Inter (Google Fonts) com fallback seguro para legibilidade editorial e projeção -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN (sem uso de gradientes, apenas cores sólidas da paleta) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Configuração de tokens de design exclusivos (azul marinho e off-white sólidos)
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#0B1F3A',
+              mid: '#132C4E',
+              light: '#1D3E6B',
+            },
+            offwhite: {
+              DEFAULT: '#F7F5F0',
+              alt: '#EFECE4',
+              border: '#D6D1C4',
+            },
+            ink: {
+              secondary: '#2C3E50',
+              muted: '#4A5B70',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================================
+       ESTILOS BASE E ANIMAÇÕES DISCRETAS (100% LIVRE DE GRADIENTES)
+       ========================================================================= */
+    :root {
+      --navy-dark: #0B1F3A;
+      --navy-mid: #132C4E;
+      --navy-light: #1D3E6B;
+      --offwhite-bg: #F7F5F0;
+      --offwhite-alt: #EFECE4;
+      --surface-white: #FFFFFF;
+      --text-secondary: #2C3E50;
+      --text-muted: #4A5B70;
+      --border-soft: #D6D1C4;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--offwhite-bg);
+      color: var(--navy-dark);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--offwhite-bg);
+      color: var(--navy-dark);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Transição suave ao alternar slides no Modo Slides */
+    .slide-section {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    /* No modo apresentação (slides), apenas o slide ativo é exibido */
+    body.mode-slides .slide-section {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    body.mode-slides .slide-section.is-active {
+      display: flex;
+      animation: slideEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* No modo página contínua ("Ver Tudo"), todos os slides aparecem em sequência */
+    body.mode-scroll .slide-section {
+      display: flex;
+      opacity: 1;
+      transform: none;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    body.mode-scroll .slide-section:last-of-type {
+      border-bottom: none;
+    }
+
+    @keyframes slideEnter {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Animação discreta para troca de conteúdo em abas e cartões interativos */
+    .panel-fade {
+      animation: fadeUp 0.28s ease forwards;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Transição fluida das barras sólidas de progresso, enquete e autonomia */
+    .solid-bar-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Foco acessível com alto contraste */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--navy-light);
+      outline-offset: 2px;
+    }
+
+    /* Ajuste fino da barra de rolagem (cores sólidas) */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--offwhite-alt);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--navy-mid);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body class="mode-slides min-h-screen flex flex-col selection:bg-navy selection:text-offwhite">
+
+  <!-- =========================================================================
+       BARRA DE PROGRESSO SÓLIDA NO TOPO + CABEÇALHO FIXO DE NAVEGAÇÃO
+       ========================================================================= -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-offwhite border-b border-offwhite-border">
+    <!-- Trilha de progresso sólida -->
+    <div class="w-full h-1.5 bg-offwhite-alt" role="progressbar" aria-label="Progresso da apresentação" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="progressTrack">
+      <div id="progressBar" class="h-full bg-navy solid-bar-fill" style="width: 20%;"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Identidade do Projeto -->
+      <button type="button" onclick="goToSlide(0)" class="flex items-center gap-2.5 text-left group shrink-0" aria-label="Voltar para a capa">
+        <span class="w-8 h-8 rounded-md bg-navy text-offwhite flex items-center justify-center font-bold text-xs tracking-wider group-hover:bg-navy-light transition-colors">
+          IA
+        </span>
+        <div class="hidden sm:block leading-tight">
+          <p class="text-xs font-bold uppercase tracking-widest text-navy">Técnicas Computacionais</p>
+          <p class="text-[11px] text-ink-muted">IA na Escola • Desafio Final</p>
+        </div>
+      </button>
+
+      <!-- Menu Superior Clicável (5 Slides) -->
+      <nav aria-label="Navegação por slides" class="flex items-center gap-1 overflow-x-auto py-1">
+        <button type="button" data-nav-slide="0" onclick="goToSlide(0)" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap">
+          <span class="opacity-70 mr-1">01</span><span class="hidden md:inline">Capa</span>
+        </button>
+        <button type="button" data-nav-slide="1" onclick="goToSlide(1)" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap">
+          <span class="opacity-70 mr-1">02</span><span class="hidden md:inline">Cenário</span>
+        </button>
+        <button type="button" data-nav-slide="2" onclick="goToSlide(2)" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap">
+          <span class="opacity-70 mr-1">03</span><span class="hidden md:inline">Proposta</span>
+        </button>
+        <button type="button" data-nav-slide="3" onclick="goToSlide(3)" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap">
+          <span class="opacity-70 mr-1">04</span><span class="hidden md:inline">Interação</span>
+        </button>
+        <button type="button" data-nav-slide="4" onclick="goToSlide(4)" class="nav-pill px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap">
+          <span class="opacity-70 mr-1">05</span><span class="hidden md:inline">Impacto</span>
+        </button>
+      </nav>
+
+      <!-- Botão Alternador: Modo Slides vs. Ver Tudo -->
+      <button
+        type="button"
+        id="modeToggleBtn"
+        onclick="toggleViewMode()"
+        class="shrink-0 inline-flex items-center gap-2 px-3 py-2 rounded-md border border-navy bg-white text-navy hover:bg-navy hover:text-offwhite text-xs font-semibold transition-colors"
+        aria-pressed="false"
+        title="Alternar entre apresentação em slides e visualização contínua"
+      >
+        <svg id="modeIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="6" rx="1"></rect>
+          <rect x="3" y="14" width="18" height="6" rx="1"></rect>
+        </svg>
+        <span id="modeToggleLabel" class="hidden sm:inline">Ver Tudo</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       CONTEÚDO PRINCIPAL (5 SLIDES)
+       ========================================================================= -->
+  <main id="presentationMain" class="flex-1 pt-[70px] pb-20">
+
+    <!-- =======================================================================
+         SLIDE 1 — CAPA
+         ======================================================================= -->
+    <section id="slide-0" data-slide-index="0" class="slide-section is-active min-h-[calc(100vh-146px)] w-full items-center py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-offwhite">
+      <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- Coluna Editorial de Texto -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-offwhite-alt border border-offwhite-border text-navy text-xs font-bold uppercase tracking-widest">
+            <span class="w-2 h-2 rounded-full bg-navy"></span>
+            Desafio Final • Técnicas Computacionais
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-navy tracking-tight leading-[1.12]">
+            Inteligência Artificial na Escola: Ferramenta, Ética e Transformação
+          </h1>
+
+          <p class="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-2xl">
+            Uma proposta prática e crítica para integrar técnicas computacionais ao cotidiano escolar — usando a Inteligência Artificial como <strong class="text-navy font-semibold">aliada pedagógica</strong>, e não como atalho para substituir o pensamento humano.
+          </p>
+
+          <!-- Metadados rápidos do projeto -->
+          <div class="grid grid-cols-3 gap-3 pt-2 max-w-xl">
+            <div class="bg-white border border-offwhite-border rounded-lg p-3.5">
+              <p class="text-[11px] uppercase tracking-wider font-bold text-ink-muted">Foco</p>
+              <p class="text-sm font-bold text-navy mt-0.5">Educação Crítica</p>
+            </div>
+            <div class="bg-white border border-offwhite-border rounded-lg p-3.5">
+              <p class="text-[11px] uppercase tracking-wider font-bold text-ink-muted">Estratégia</p>
+              <p class="text-sm font-bold text-navy mt-0.5">Letramento + Ética</p>
+            </div>
+            <div class="bg-white border border-offwhite-border rounded-lg p-3.5">
+              <p class="text-[11px] uppercase tracking-wider font-bold text-ink-muted">Formato</p>
+              <p class="text-sm font-bold text-navy mt-0.5">Web Interativa</p>
+            </div>
+          </div>
+
+          <!-- Botões de Ação -->
+          <div class="flex flex-wrap items-center gap-3 pt-3">
+            <button
+              type="button"
+              onclick="goToSlide(1)"
+              class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-lg bg-navy text-offwhite hover:bg-navy-light font-semibold text-sm sm:text-base transition-colors"
+            >
+              <span>Iniciar Apresentação</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              onclick="goToSlide(3)"
+              class="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg bg-white border border-navy text-navy hover:bg-offwhite-alt font-semibold text-sm sm:text-base transition-colors"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Ir para Demonstração</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Ilustração Geométrica Editorial em SVG (100% cores sólidas, sem gradientes) -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="w-full max-w-md bg-white border border-offwhite-border rounded-xl p-6 sm:p-8">
+            <svg viewBox="0 0 420 380" class="w-full h-auto block" role="img" aria-label="Ilustração editorial minimalista representando a integração entre educação humana e técnicas computacionais">
+              <!-- Fundo estrutural off-white -->
+              <rect x="8" y="8" width="404" height="364" rx="12" fill="#F7F5F0" stroke="#D6D1C4" stroke-width="1.5" />
+
+              <!-- Grade geométrica sutil (técnicas computacionais) -->
+              <line x1="60" y1="36" x2="60" y2="344" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="130" y1="36" x2="130" y2="344" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="210" y1="36" x2="210" y2="344" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="290" y1="36" x2="290" y2="344" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="360" y1="36" x2="360" y2="344" stroke="#EFECE4" stroke-width="1.5" />
+
+              <line x1="36" y1="90" x2="384" y2="90" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="36" y1="185" x2="384" y2="185" stroke="#EFECE4" stroke-width="1.5" />
+              <line x1="36" y1="280" x2="384" y2="280" stroke="#EFECE4" stroke-width="1.5" />
+
+              <!-- Bloco esquerdo: Livro aberto (Educação Humana) -->
+              <rect x="44" y="112" width="128" height="148" rx="8" fill="#0B1F3A" />
+              <rect x="58" y="128" width="46" height="116" rx="4" fill="#F7F5F0" />
+              <rect x="112" y="128" width="46" height="116" rx="4" fill="#EFECE4" />
+              <!-- Linhas editoriais do livro -->
+              <rect x="66" y="144" width="30" height="5" rx="2" fill="#0B1F3A" />
+              <rect x="66" y="157" width="24" height="4" rx="2" fill="#4A5B70" />
+              <rect x="66" y="168" width="28" height="4" rx="2" fill="#4A5B70" />
+              <rect x="66" y="179" width="20" height="4" rx="2" fill="#4A5B70" />
+
+              <rect x="120" y="144" width="30" height="5" rx="2" fill="#132C4E" />
+              <rect x="120" y="157" width="26" height="4" rx="2" fill="#4A5B70" />
+              <rect x="120" y="168" width="22" height="4" rx="2" fill="#4A5B70" />
+              <rect x="120" y="210" width="30" height="18" rx="3" fill="#1D3E6B" />
+
+              <!-- Ponte de conexão (Diálogo entre Humano e Máquina) -->
+              <line x1="172" y1="154" x2="246" y2="154" stroke="#0B1F3A" stroke-width="2.5" stroke-dasharray="6 5" />
+              <line x1="172" y1="186" x2="246" y2="186" stroke="#1D3E6B" stroke-width="3" />
+              <line x1="172" y1="218" x2="246" y2="218" stroke="#0B1F3A" stroke-width="2.5" stroke-dasharray="6 5" />
+
+              <!-- Núcleo ético central -->
+              <circle cx="210" cy="186" r="24" fill="#FFFFFF" stroke="#0B1F3A" stroke-width="3" />
+              <circle cx="210" cy="186" r="9" fill="#0B1F3A" />
+
+              <!-- Bloco direito: Rede Computacional / Nós de IA -->
+              <rect x="248" y="112" width="128" height="148" rx="8" fill="#132C4E" />
+              <!-- Conexões internas da rede -->
+              <line x1="282" y1="148" x2="342" y2="148" stroke="#F7F5F0" stroke-width="2" />
+              <line x1="282" y1="148" x2="312" y2="186" stroke="#F7F5F0" stroke-width="2" />
+              <line x1="342" y1="148" x2="312" y2="186" stroke="#F7F5F0" stroke-width="2" />
+              <line x1="312" y1="186" x2="282" y2="224" stroke="#F7F5F0" stroke-width="2" />
+              <line x1="312" y1="186" x2="342" y2="224" stroke="#F7F5F0" stroke-width="2" />
+              <line x1="282" y1="224" x2="342" y2="224" stroke="#F7F5F0" stroke-width="2" />
+
+              <!-- Nós geométricos sólidos -->
+              <circle cx="282" cy="148" r="10" fill="#F7F5F0" />
+              <circle cx="342" cy="148" r="10" fill="#EFECE4" />
+              <rect x="299" y="173" width="26" height="26" rx="5" fill="#F7F5F0" stroke="#0B1F3A" stroke-width="3" />
+              <circle cx="282" cy="224" r="10" fill="#EFECE4" />
+              <circle cx="342" cy="224" r="10" fill="#F7F5F0" />
+
+              <!-- Legendas editoriais inferiores integradas ao SVG -->
+              <rect x="44" y="294" width="128" height="30" rx="5" fill="#EFECE4" stroke="#D6D1C4" stroke-width="1" />
+              <text x="108" y="313" text-anchor="middle" fill="#0B1F3A" font-size="11" font-weight="700" font-family="Inter, sans-serif">PEDAGOGIA</text>
+
+              <rect x="248" y="294" width="128" height="30" rx="5" fill="#0B1F3A" />
+              <text x="312" y="313" text-anchor="middle" fill="#F7F5F0" font-size="11" font-weight="700" font-family="Inter, sans-serif">COMPUTAÇÃO</text>
+
+              <!-- Rótulo superior da peça gráfica -->
+              <rect x="115" y="42" width="190" height="28" rx="5" fill="#FFFFFF" stroke="#0B1F3A" stroke-width="1.5" />
+              <text x="210" y="60" text-anchor="middle" fill="#0B1F3A" font-size="11" font-weight="700" letter-spacing="1" font-family="Inter, sans-serif">ÉTICA &amp; AUTONOMIA</text>
+            </svg>
+
+            <div class="mt-4 pt-4 border-t border-offwhite-border flex items-center justify-between text-xs text-ink-muted">
+              <span class="font-medium">Figura 01 • Síntese Conceitual</span>
+              <span class="font-semibold text-navy">Humano no Centro</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SLIDE 2 — O CENÁRIO ATUAL (PROBLEMA E OPORTUNIDADE)
+         ======================================================================= -->
+    <section id="slide-1" data-slide-index="1" class="slide-section min-h-[calc(100vh-146px)] w-full items-center py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-offwhite">
+      <div class="max-w-7xl mx-auto w-full space-y-8">
+
+        <!-- Cabeçalho do Slide -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-offwhite-border pb-6">
+          <div class="space-y-2 max-w-3xl">
+            <p class="text-xs font-bold uppercase tracking-widest text-navy-light">Slide 02 • Diagnóstico</p>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-navy tracking-tight">
+              O Cenário Atual: Problemas e Oportunidades na Escola
+            </h2>
+            <p class="text-sm sm:text-base text-ink-secondary">
+              A Inteligência Artificial já está na sala de aula — informalmente nos celulares e computadores. O desafio não é proibir ou liberar sem critério, mas compreender os riscos e potencialidades reais.
+            </p>
+          </div>
+          <div class="shrink-0 bg-offwhite-alt border border-offwhite-border rounded-lg px-4 py-2.5 text-xs font-semibold text-navy">
+            4 Dimensões Críticas do Ambiente Escolar
+          </div>
+        </div>
+
+        <!-- Grid 2x2 de Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <!-- Card 1 -->
+          <article class="bg-white border border-offwhite-border rounded-xl p-6 hover:border-navy transition-colors flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-lg bg-navy text-offwhite flex items-center justify-center shrink-0">
+                <!-- Ícone SVG sólido/minimalista: Cérebro / Pensamento -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 4.1 3 5.2V17h6v-2.8c1.8-1.1 3-3 3-5.2a6 6 0 0 0-6-6Z"></path>
+                  <line x1="9" y1="21" x2="15" y2="21"></line>
+                </svg>
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-ink-muted">01 • Desafio Cognitivo</span>
+                <h3 class="text-lg font-bold text-navy">Uso Acrítico vs. Aprendizagem Real</h3>
+                <p class="text-sm text-ink-secondary leading-relaxed">
+                  Quando estudantes copiam respostas prontas sem questionar ou revisar, ocorre a terceirização do pensamento. A entrega fica pronta, mas o repertório, a escrita autoral e a capacidade analítica não se desenvolvem.
+                </p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-offwhite-alt flex items-center justify-between text-xs font-semibold text-navy">
+              <span>Ponto de atenção:</span>
+              <span class="px-2.5 py-1 rounded bg-offwhite-alt text-navy">Autonomia intelectual</span>
+            </div>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="bg-white border border-offwhite-border rounded-xl p-6 hover:border-navy transition-colors flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-lg bg-navy text-offwhite flex items-center justify-center shrink-0">
+                <!-- Ícone SVG: Relógio / Carga de Trabalho -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polyline points="12 7 12 12 15.5 14"></polyline>
+                </svg>
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-ink-muted">02 • Rotina Escolar</span>
+                <h3 class="text-lg font-bold text-navy">Sobrecarga Docente</h3>
+                <p class="text-sm text-ink-secondary leading-relaxed">
+                  Professores dedicam grande parte da jornada a tarefas operacionais e repetitivas — como elaborar listas de exercícios, adaptar materiais e formatar rubricas — reduzindo o tempo disponível para escuta ativa e mediação humana.
+                </p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-offwhite-alt flex items-center justify-between text-xs font-semibold text-navy">
+              <span>Ponto de atenção:</span>
+              <span class="px-2.5 py-1 rounded bg-offwhite-alt text-navy">Tempo pedagógico qualificado</span>
+            </div>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="bg-white border border-offwhite-border rounded-xl p-6 hover:border-navy transition-colors flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-lg bg-navy text-offwhite flex items-center justify-center shrink-0">
+                <!-- Ícone SVG: Balança / Equidade -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="12" y1="3" x2="12" y2="21"></line>
+                  <line x1="4" y1="7" x2="20" y2="7"></line>
+                  <path d="M5 7l-2 6h4l-2-6Z"></path>
+                  <path d="M19 7l-2 6h4l-2-6Z"></path>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                </svg>
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-ink-muted">03 • Equidade</span>
+                <h3 class="text-lg font-bold text-navy">Desigualdade Digital</h3>
+                <p class="text-sm text-ink-secondary leading-relaxed">
+                  Não basta ter acesso à internet: existe uma lacuna entre quem apenas consome tecnologia e quem domina técnicas computacionais para formular boas perguntas, auditar vieses e resolver problemas reais.
+                </p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-offwhite-alt flex items-center justify-between text-xs font-semibold text-navy">
+              <span>Ponto de atenção:</span>
+              <span class="px-2.5 py-1 rounded bg-offwhite-alt text-navy">Letramento computacional</span>
+            </div>
+          </article>
+
+          <!-- Card 4 -->
+          <article class="bg-navy text-offwhite border border-navy rounded-xl p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-lg bg-offwhite text-navy flex items-center justify-center shrink-0">
+                <!-- Ícone SVG: Inclusão / Personalização -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2L15 8.5L22 9.3L17 14L18.3 21L12 17.6L5.7 21L7 14L2 9.3L9 8.5L12 2Z"></path>
+                </svg>
+              </div>
+              <div class="space-y-1.5">
+                <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-offwhite-alt opacity-80">04 • Potencial Transformador</span>
+                <h3 class="text-lg font-bold text-offwhite">Oportunidade Pedagógica</h3>
+                <p class="text-sm text-offwhite-alt leading-relaxed">
+                  Com mediação ética, a IA permite personalizar ritmos de estudo, criar explicações em múltiplos níveis de leitura e apoiar estudantes com diferentes necessidades de acessibilidade dentro da mesma turma.
+                </p>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-navy-light flex items-center justify-between text-xs font-semibold text-offwhite">
+              <span>Direção do projeto:</span>
+              <span class="px-2.5 py-1 rounded bg-navy-light text-offwhite">Inclusão &amp; personalização</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Faixa de Síntese Editorial -->
+        <div class="bg-offwhite-alt border-l-4 border-navy rounded-r-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p class="text-sm text-navy font-medium">
+            <strong class="font-bold">Síntese do Diagnóstico:</strong> Sem método, a IA amplia desigualdades e reduz o esforço cognitivo; com técnicas computacionais, torna-se um laboratório de pensamento crítico.
+          </p>
+          <button type="button" onclick="goToSlide(2)" class="shrink-0 text-xs font-bold uppercase tracking-wider text-navy underline underline-offset-4 hover:text-navy-light">
+            Ver a Proposta →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SLIDE 3 — PROPOSTA E TÉCNICAS COMPUTACIONAIS NA PRÁTICA
+         ======================================================================= -->
+    <section id="slide-2" data-slide-index="2" class="slide-section min-h-[calc(100vh-146px)] w-full items-center py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-offwhite">
+      <div class="max-w-7xl mx-auto w-full space-y-8">
+
+        <!-- Cabeçalho -->
+        <div class="space-y-2 max-w-3xl">
+          <p class="text-xs font-bold uppercase tracking-widest text-navy-light">Slide 03 • Metodologia Aplicada</p>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-navy tracking-tight">
+            Proposta e Técnicas Computacionais na Prática
+          </h2>
+          <p class="text-sm sm:text-base text-ink-secondary">
+            Clique nos três pilares abaixo para explorar como fundamentos da computação são traduzidos em práticas pedagógicas concretas e acessíveis na escola.
+          </p>
+        </div>
+
+        <!-- Layout Interativo: Seleção de Pilares (Esquerda) + Detalhamento (Direita) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Coluna de Cards Clicáveis -->
+          <div class="lg:col-span-5 space-y-3" role="tablist" aria-label="Pilares da proposta">
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-pillar="0"
+              onclick="selectPillar(0)"
+              class="pillar-btn w-full text-left p-5 rounded-xl border transition-colors flex items-start gap-4"
+            >
+              <span class="pillar-badge w-10 h-10 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm">01</span>
+              <div>
+                <h3 class="font-bold text-base">Letramento em Prompts e Verificação Crítica</h3>
+                <p class="pillar-sub text-xs mt-1 leading-relaxed">
+                  Formular comandos claros, auditar respostas e checar fontes contra alucinações.
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-pillar="1"
+              onclick="selectPillar(1)"
+              class="pillar-btn w-full text-left p-5 rounded-xl border transition-colors flex items-start gap-4"
+            >
+              <span class="pillar-badge w-10 h-10 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm">02</span>
+              <div>
+                <h3 class="font-bold text-base">Assistência à Acessibilidade</h3>
+                <p class="pillar-sub text-xs mt-1 leading-relaxed">
+                  Adaptar textos, vocabulário e explicações em múltiplos níveis de leitura.
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-pillar="2"
+              onclick="selectPillar(2)"
+              class="pillar-btn w-full text-left p-5 rounded-xl border transition-colors flex items-start gap-4"
+            >
+              <span class="pillar-badge w-10 h-10 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm">03</span>
+              <div>
+                <h3 class="font-bold text-base">Pensamento Computacional</h3>
+                <p class="pillar-sub text-xs mt-1 leading-relaxed">
+                  Decompor problemas e estruturar o raciocínio antes de consultar a IA.
+                </p>
+              </div>
+            </button>
+          </div>
+
+          <!-- Painel de Detalhamento Dinâmico -->
+          <div class="lg:col-span-7 bg-white border border-offwhite-border rounded-xl p-6 sm:p-8" id="pillarDetailPanel" role="tabpanel">
+            <!-- Preenchido via JavaScript no carregamento e ao clicar -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SLIDE 4 — MOMENTO DE INTERAÇÃO COM A PLATEIA (2 ABAS FUNCIONAIS)
+         ======================================================================= -->
+    <section id="slide-3" data-slide-index="3" class="slide-section min-h-[calc(100vh-146px)] w-full items-center py-10 sm:py-16 px-4 sm:px-6 lg:px-8 bg-offwhite">
+      <div class="max-w-7xl mx-auto w-full space-y-6">
+
+        <!-- Cabeçalho + Seletor de Abas -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-offwhite-border pb-5">
+          <div class="space-y-1.5">
+            <p class="text-xs font-bold uppercase tracking-widest text-navy-light">Slide 04 • Engajamento &amp; Prática</p>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-navy tracking-tight">
+              Momento de Interação com a Plateia
+            </h2>
+            <p class="text-sm sm:text-base text-ink-secondary">
+              Participe da enquete ao vivo com a turma e teste o protótipo do <strong>Radar Ético IA</strong> em cenários reais de sala de aula.
+            </p>
+          </div>
+
+          <!-- Controle das 2 Abas -->
+          <div class="inline-flex p-1 rounded-lg bg-offwhite-alt border border-offwhite-border self-start lg:self-auto" role="tablist" aria-label="Atividades interativas">
+            <button
+              type="button"
+              id="tabBtnPoll"
+              role="tab"
+              aria-selected="true"
+              onclick="switchInteractionTab('poll')"
+              class="px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 bg-navy text-offwhite"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+              <span>Enquete ao Vivo</span>
+            </button>
+
+            <button
+              type="button"
+              id="tabBtnRadar"
+              role="tab"
+              aria-selected="false"
+              onclick="switchInteractionTab('radar')"
+              class="px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 text-navy hover:bg-white"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="3" x2="12" y2="12"></line>
+              </svg>
+              <span>Protótipo: Radar Ético IA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             ABA 1: ENQUETE AO VIVO COM A TURMA
+             =================================================================== -->
+        <div id="tabPanelPoll" class="panel-fade bg-white border border-offwhite-border rounded-xl p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="inline-block px-2.5 py-1 rounded bg-offwhite-alt text-navy text-[11px] font-bold uppercase tracking-wider">
+                Pergunta para a Plateia
+              </span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-navy">
+                Na sua opinião, qual deve ser o principal papel da IA dentro da escola?
+              </h3>
+            </div>
+            <div class="shrink-0 bg-navy text-offwhite rounded-lg px-4 py-2.5 text-center min-w-[120px]">
+              <p class="text-[11px] uppercase tracking-wider opacity-80">Total de Votos</p>
+              <p id="pollTotalVotes" class="text-2xl font-extrabold leading-tight">0</p>
+            </div>
+          </div>
+
+          <!-- Aviso de status inline (substitui qualquer alert) -->
+          <div id="pollFeedback" class="hidden px-4 py-2.5 rounded-lg bg-offwhite-alt border border-navy text-navy text-xs font-semibold">
+            Voto contabilizado em tempo real!
+          </div>
+
+          <!-- Lista de Opções Clicáveis + Barras Horizontais Sólidas -->
+          <div id="pollOptionsContainer" class="space-y-3.5">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+
+          <!-- Controles da Enquete -->
+          <div class="pt-4 border-t border-offwhite-border flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-ink-muted">
+              Dica para apresentação: clique nas opções conforme os colegas levantam a mão ou use a simulação para testar o gráfico.
+            </p>
+            <div class="flex items-center gap-2.5">
+              <button
+                type="button"
+                onclick="simulatePollVotes()"
+                class="px-4 py-2 rounded-lg bg-offwhite-alt border border-navy text-navy hover:bg-navy hover:text-offwhite text-xs font-bold transition-colors"
+              >
+                Simular Votos (+12)
+              </button>
+              <button
+                type="button"
+                onclick="resetPoll()"
+                class="px-4 py-2 rounded-lg bg-white border border-offwhite-border text-ink-secondary hover:border-navy hover:text-navy text-xs font-bold transition-colors"
+              >
+                Resetar Enquete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================
+             ABA 2: DEMONSTRAÇÃO DO PROTÓTIPO — RADAR ÉTICO IA
+             =================================================================== -->
+        <div id="tabPanelRadar" class="hidden panel-fade grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Coluna Esquerda: Seletor de Cenários de Sala de Aula -->
+          <div class="lg:col-span-5 bg-white border border-offwhite-border rounded-xl p-5 sm:p-6 space-y-4">
+            <div class="space-y-1">
+              <span class="inline-block px-2.5 py-1 rounded bg-navy text-offwhite text-[11px] font-bold uppercase tracking-wider">
+                Protótipo Funcional
+              </span>
+              <h3 class="text-lg font-extrabold text-navy">Selecione um Cenário Escolar</h3>
+              <p class="text-xs text-ink-muted">
+                Escolha uma situação real para o Radar Ético IA diagnosticar o nível de autonomia e o impacto pedagógico.
+              </p>
+            </div>
+
+            <div id="radarScenarioList" class="space-y-2.5">
+              <!-- Botões dos cenários gerados via JS -->
+            </div>
+          </div>
+
+          <!-- Coluna Direita: Painel de Diagnóstico Instantâneo -->
+          <div id="radarOutputPanel" class="lg:col-span-7 bg-white border border-offwhite-border rounded-xl p-6 sm:p-8 space-y-6">
+            <!-- Preenchido instantaneamente via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         SLIDE 5 — IMPACTO E CHAMADA PARA AÇÃO (FUNDO AZUL MARINHO SÓLIDO)
+         ======================================================================= -->
+    <section id="slide-4" data-slide-index="4" class="slide-section min-h-[calc(100vh-146px)] w-full items-center py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-navy text-offwhite">
+      <div class="max-w-7xl mx-auto w-full space-y-8">
+
+        <!-- Cabeçalho de Impacto -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-navy-light pb-6">
+          <div class="space-y-2 max-w-3xl">
+            <p class="text-xs font-bold uppercase tracking-widest text-offwhite-alt opacity-80">
+              Slide 05 • Impacto &amp; Chamada para Ação
+            </p>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-offwhite tracking-tight">
+              O Legado do Projeto na Comunidade Escolar
+            </h2>
+            <p class="text-sm sm:text-base text-offwhite-alt leading-relaxed">
+              Mais do que adotar uma nova tecnologia, esta proposta inaugura uma cultura de uso consciente, ético e transformador da computação na educação.
+            </p>
+          </div>
+          <div class="shrink-0 px-4 py-2 rounded-lg bg-navy-mid border border-navy-light text-xs font-bold uppercase tracking-wider text-offwhite">
+            Valor Gerado a Longo Prazo
+          </div>
+        </div>
+
+        <!-- 3 Indicadores / Cards de Impacto -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <article class="bg-navy-mid border border-navy-light rounded-xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-lg bg-offwhite text-navy flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path>
+              </svg>
+            </div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-offwhite-alt opacity-75">Impacto 01</p>
+            <h3 class="text-lg font-bold text-offwhite">Estudantes mais críticos</h3>
+            <p class="text-sm text-offwhite-alt leading-relaxed">
+              Deixam de ser usuários passivos de respostas prontas e desenvolvem autonomia para questionar fontes, detectar vieses e usar a IA como apoio ao estudo.
+            </p>
+          </article>
+
+          <article class="bg-navy-mid border border-navy-light rounded-xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-lg bg-offwhite text-navy flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-offwhite-alt opacity-75">Impacto 02</p>
+            <h3 class="text-lg font-bold text-offwhite">Professores com mais tempo humano</h3>
+            <p class="text-sm text-offwhite-alt leading-relaxed">
+              Reduzem o esforço em rotinas operacionais e ampliam o tempo dedicado à mentoria, ao vínculo pedagógico e ao acompanhamento individualizado.
+            </p>
+          </article>
+
+          <article class="bg-navy-mid border border-navy-light rounded-xl p-6 space-y-3">
+            <div class="w-11 h-11 rounded-lg bg-offwhite text-navy flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 9h18"></path>
+                <path d="M9 21V9"></path>
+              </svg>
+            </div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-offwhite-alt opacity-75">Impacto 03</p>
+            <h3 class="text-lg font-bold text-offwhite">Escola preparada para o futuro</h3>
+            <p class="text-sm text-offwhite-alt leading-relaxed">
+              Estabelece acordos claros de transparência, inclusão digital e ética computacional alinhados aos desafios contemporâneos da sociedade.
+            </p>
+          </article>
+        </div>
+
+        <!-- Frase Central de Reflexão + Checklist de Compromisso da Turma -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+          <!-- Bloco de Citação Editorial -->
+          <div class="lg:col-span-6 bg-offwhite text-navy rounded-xl p-6 sm:p-8 flex flex-col justify-between gap-5">
+            <div class="space-y-3">
+              <span class="inline-block px-2.5 py-1 rounded bg-navy text-offwhite text-[11px] font-bold uppercase tracking-widest">
+                Reflexão Central
+              </span>
+              <blockquote class="text-xl sm:text-2xl font-extrabold leading-snug tracking-tight text-navy">
+                “A tecnologia não substitui o pensamento crítico — ela exige que o ensinemos melhor.”
+              </blockquote>
+            </div>
+            <div class="pt-4 border-t border-offwhite-border flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs font-semibold text-ink-muted">
+                Técnicas Computacionais • Inteligência Artificial na Escola
+              </p>
+              <button
+                type="button"
+                onclick="restartPresentation()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy text-offwhite hover:bg-navy-light text-xs font-bold transition-colors"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>Reiniciar Apresentação</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mini Checklist Interativo: Compromisso da Turma -->
+          <div class="lg:col-span-6 bg-navy-mid border border-navy-light rounded-xl p-6 sm:p-8 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-offwhite">Compromisso da Turma</h3>
+                <p class="text-xs text-offwhite-alt opacity-85">Marque coletivamente ao encerrar a apresentação:</p>
+              </div>
+              <span id="commitmentCounter" class="px-3 py-1 rounded-md bg-offwhite text-navy text-xs font-extrabold shrink-0">
+                0 / 3
+              </span>
+            </div>
+
+            <div class="space-y-2.5" id="commitmentList">
+              <label class="flex items-start gap-3 p-3.5 rounded-lg bg-navy border border-navy-light hover:border-offwhite cursor-pointer transition-colors">
+                <input type="checkbox" class="commitment-check mt-0.5 w-5 h-5 accent-offwhite cursor-pointer shrink-0" onchange="updateCommitments()" />
+                <span class="text-sm text-offwhite leading-snug">
+                  <strong>Verificar antes de confiar:</strong> checar fontes e validar informações geradas por IA antes de utilizá-las.
+                </span>
+              </label>
+
+              <label class="flex items-start gap-3 p-3.5 rounded-lg bg-navy border border-navy-light hover:border-offwhite cursor-pointer transition-colors">
+                <input type="checkbox" class="commitment-check mt-0.5 w-5 h-5 accent-offwhite cursor-pointer shrink-0" onchange="updateCommitments()" />
+                <span class="text-sm text-offwhite leading-snug">
+                  <strong>Manter a autoria:</strong> usar a IA para revisar, tirar dúvidas e estruturar ideias — nunca para substituir nossa própria voz.
+                </span>
+              </label>
+
+              <label class="flex items-start gap-3 p-3.5 rounded-lg bg-navy border border-navy-light hover:border-offwhite cursor-pointer transition-colors">
+                <input type="checkbox" class="commitment-check mt-0.5 w-5 h-5 accent-offwhite cursor-pointer shrink-0" onchange="updateCommitments()" />
+                <span class="text-sm text-offwhite leading-snug">
+                  <strong>Promover diálogo ético:</strong> discutir abertamente os limites, vieses e oportunidades da IA na escola.
+                </span>
+              </label>
+            </div>
+
+            <p id="commitmentMessage" class="text-xs font-semibold text-offwhite-alt opacity-90 min-h-[18px]">
+              Clique nos itens acima para firmar o pacto da turma.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================================
+       RODAPÉ FIXO DE NAVEGAÇÃO (MODO SLIDES)
+       ========================================================================= -->
+  <footer id="slideFooter" class="fixed bottom-0 left-0 right-0 z-40 bg-offwhite border-t border-offwhite-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+
+      <!-- Botão Anterior -->
+      <button
+        type="button"
+        id="prevBtn"
+        onclick="prevSlide()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-navy bg-white text-navy hover:bg-offwhite-alt disabled:opacity-35 disabled:cursor-not-allowed text-xs sm:text-sm font-bold transition-colors"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Anterior</span>
+      </button>
+
+      <!-- Indicador Central + Dica de Teclado -->
+      <div class="flex flex-col items-center">
+        <span id="slideCounter" class="text-xs sm:text-sm font-extrabold text-navy tracking-wider">01 / 05</span>
+        <span class="hidden sm:inline text-[11px] text-ink-muted">Use as setas ← e → do teclado</span>
+      </div>
+
+      <!-- Botão Próximo -->
+      <button
+        type="button"
+        id="nextBtn"
+        onclick="nextSlide()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy text-offwhite hover:bg-navy-light disabled:opacity-35 disabled:cursor-not-allowed text-xs sm:text-sm font-bold transition-colors"
+      >
+        <span>Próximo</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- =========================================================================
+       LÓGICA JAVASCRIPT PURA (NAVEGAÇÃO, PILARES, ENQUETE, RADAR ÉTICO E TOQUE)
+       ========================================================================= -->
+  <script>
+    /* =========================================================================
+       1. ESTADO GLOBAL DA APRESENTAÇÃO
+       ========================================================================= */
+    const TOTAL_SLIDES = 5;
+    let currentSlide = 0;
+    let isScrollMode = false;
+
+    /* Dados dos 3 Pilares Interativos (Slide 3) */
+    const pillarsData = [
+      {
+        code: 'PILAR 01',
+        title: 'Letramento em Prompts e Verificação Crítica',
+        concept: 'Engenharia de Prompts + Auditoria de Saídas Probabilísticas',
+        summary:
+          'Modelos de linguagem preveem palavras prováveis, não garantem verdade absoluta. Ensinar estudantes a estruturar contexto, restrições e critérios de validação transforma a IA em ferramenta de pesquisa rigorosa.',
+        classroomUse: [
+          'Criar prompts especificando papel, objetivo, público e formato esperado.',
+          'Comparar a resposta da IA com livros didáticos, artigos e fontes confiáveis.',
+          'Identificar erros factuais (alucinações) e vieses de representação em debates orientados.'
+        ],
+        before: '“Faça um trabalho sobre a Revolução Industrial.”',
+        after: '“Liste 3 impactos sociais da Revolução Industrial e me faça 4 perguntas para testar se compreendi o tema. Não escreva o texto por mim.”'
+      },
+      {
+        code: 'PILAR 02',
+        title: 'Assistência à Acessibilidade',
+        concept: 'Adaptação Multinível de Linguagem e Design Universal',
+        summary:
+          'Técnicas de processamento de linguagem natural permitem ajustar a densidade vocabular e gerar múltiplas representações do mesmo conteúdo pedagógico, ampliando a inclusão em turmas heterogêneas.',
+        classroomUse: [
+          'Gerar resumos em linguagem simples e glossários visuais para textos complexos.',
+          'Criar analogias alternativas para estudantes com diferentes estilos ou ritmos de aprendizagem.',
+          'Apoiar docentes na produção rápida de roteiros de leitura e questões graduadas (básico, intermediário e desafio).'
+        ],
+        before: 'Um único texto denso entregue da mesma forma para toda a sala, sem suporte de vocabulário.',
+        after: 'Mesmo texto-base acompanhado de glossário estruturado, mapa de conceitos-chave e perguntas guiadas de compreensão.'
+      },
+      {
+        code: 'PILAR 03',
+        title: 'Pensamento Computacional',
+        concept: 'Decomposição, Reconhecimento de Padrões e Abstração',
+        summary:
+          'Antes de abrir qualquer ferramenta de IA, o estudante divide o desafio em partes menores, define o que precisa resolver e planeja a estratégia. A computação começa no raciocínio humano.',
+        classroomUse: [
+          'Quebrar um projeto escolar em etapas: problema, pesquisa, protótipo e validação.',
+          'Usar fluxogramas simples para decidir em qual etapa a IA agrega valor e onde a autoria humana é insubstituível.',
+          'Analisar padrões de erro em exercícios para estudar exatamente o conceito com maior dificuldade.'
+        ],
+        before: 'Recorrer imediatamente à IA diante de um problema complexo sem tentar compreendê-lo.',
+        after: 'Decompor o problema em 3 subproblemas, resolver o esboço inicial e usar a IA apenas para testar hipóteses e revisar a lógica.'
+      }
+    ];
+
+    /* Estado da Enquete ao Vivo (Slide 4 - Aba 1) */
+    const pollOptions = [
+      { id: 0, label: 'Apoiar professores no planejamento e na criação de materiais', votes: 0 },
+      { id: 1, label: 'Servir como tutora de dúvidas personalizadas para estudantes', votes: 0 },
+      { id: 2, label: 'Ser objeto de debate ético e desenvolvimento do pensamento crítico', votes: 0 },
+      { id: 3, label: 'Ter uso restrito em atividades avaliativas para proteger a autoria', votes: 0 }
+    ];
+
+    /* Cenários do Protótipo "Radar Ético IA" (Slide 4 - Aba 2) */
+    const radarScenarios = [
+      {
+        id: 0,
+        shortTitle: 'Pedir para a IA escrever uma redação pronta',
+        promptSample: '“Escreva uma redação completa de 30 linhas sobre sustentabilidade para eu entregar amanhã.”',
+        classification: 'Risco Pedagógico',
+        badgeStyle: 'bg-white text-navy border-2 border-navy',
+        autonomy: 15,
+        autonomyLabel: 'Baixa Autonomia (15%)',
+        analysis:
+          'Neste cenário, o estudante delega integralmente a argumentação, o vocabulário e a estrutura textual. Há quebra de autoria, perda da prática de escrita e alto risco de não conseguir defender as próprias ideias oralmente.',
+        improvement:
+          'Escreva primeiro o seu rascunho ou mapa de argumentos (tese + 2 argumentos + proposta) e peça à IA apenas para apontar falhas de clareza ou repetições de palavras.'
+      },
+      {
+        id: 1,
+        shortTitle: 'Pedir para a IA revisar a coesão do meu texto e apontar melhorias',
+        promptSample: '“Leia minha redação abaixo, indique problemas de coesão entre os parágrafos e explique como posso melhorar sem reescrever o texto inteiro.”',
+        classification: 'Uso Consciente',
+        badgeStyle: 'bg-navy text-offwhite border-2 border-navy',
+        autonomy: 88,
+        autonomyLabel: 'Alta Autonomia (88%)',
+        analysis:
+          'A produção intelectual e a voz autoral continuam 100% nas mãos do estudante. A IA atua como revisora formativa, acelerando o feedback e ajudando a perceber conectivos, coerência e clareza.',
+        improvement:
+          'Para ir além, registre em um caderno os 2 erros mais recorrentes apontados na revisão para evitá-los nas próximas produções sem depender da ferramenta.'
+      },
+      {
+        id: 2,
+        shortTitle: 'Usar IA para gerar exercícios extras de matemática com passo a passo',
+        promptSample: '“Crie 5 exercícios sobre equações de 2º grau em nível intermediário. Só mostre o passo a passo da resolução depois que eu enviar minha resposta.”',
+        classification: 'Uso Consciente',
+        badgeStyle: 'bg-navy text-offwhite border-2 border-navy',
+        autonomy: 84,
+        autonomyLabel: 'Alta Autonomia (84%)',
+        analysis:
+          'Excelente aplicação do pensamento computacional e da personalização do estudo. Ao segurar o gabarito até tentar resolver, o estudante preserva o esforço cognitivo necessário para fixar o conteúdo.',
+        improvement:
+          'Sempre confira se os cálculos gerados pela IA estão matematicamente corretos, pois modelos de linguagem podem cometer deslizes aritméticos em contas mais longas.'
+      },
+      {
+        id: 3,
+        shortTitle: 'Copiar um resumo gerado por IA sem verificar as fontes',
+        promptSample: '“Resuma a História do Brasil Colonial em 10 tópicos com datas e citações de historiadores.” (e copiar direto para o trabalho)',
+        classification: 'Atenção',
+        badgeStyle: 'bg-offwhite-alt text-navy border-2 border-navy-mid',
+        autonomy: 35,
+        autonomyLabel: 'Autonomia Limitada (35%)',
+        analysis:
+          'Embora resumos possam ajudar a iniciar uma revisão, aceitar o texto sem checagem expõe o estudante a datas incorretas, citações inventadas (alucinações) e simplificações excessivas do conteúdo.',
+        improvement:
+          'Trate o resumo como um roteiro inicial: valide cada data e referência no livro didático ou em fontes confiáveis e reescreva os tópicos com suas próprias palavras.'
+      }
+    ];
+
+    let activeRadarId = 0;
+
+    /* =========================================================================
+       2. NAVEGAÇÃO ENTRE SLIDES E ALTERNÂNCIA DE MODO (SLIDES / VER TUDO)
+       ========================================================================= */
+    function updateNavigationUI() {
+      try {
+        const slides = document.querySelectorAll('.slide-section');
+        const navPills = document.querySelectorAll('.nav-pill');
+        const progressBar = document.getElementById('progressBar');
+        const progressTrack = document.getElementById('progressTrack');
+        const slideCounter = document.getElementById('slideCounter');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        // Atualiza classe ativa nos slides
+        slides.forEach((section, index) => {
+          if (index === currentSlide) {
+            section.classList.add('is-active');
+          } else {
+            section.classList.remove('is-active');
+          }
+        });
+
+        // Atualiza destaque no menu superior
+        navPills.forEach((pill) => {
+          const idx = Number(pill.getAttribute('data-nav-slide'));
+          if (idx === currentSlide) {
+            pill.classList.add('bg-navy', 'text-offwhite');
+            pill.classList.remove('text-navy', 'hover:bg-offwhite-alt');
+            pill.setAttribute('aria-current', 'page');
+          } else {
+            pill.classList.remove('bg-navy', 'text-offwhite');
+            pill.classList.add('text-navy', 'hover:bg-offwhite-alt');
+            pill.removeAttribute('aria-current');
+          }
+        });
+
+        // Atualiza barra de progresso sólida no topo
+        const progressPercent = ((currentSlide + 1) / TOTAL_SLIDES) * 100;
+        if (progressBar) progressBar.style.width = `${progressPercent}%`;
+        if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(currentSlide + 1));
+
+        // Atualiza contador e estado dos botões Anterior / Próximo
+        if (slideCounter) {
+          slideCounter.textContent = `0${currentSlide + 1} / 0${TOTAL_SLIDES}`;
+        }
+        if (prevBtn) prevBtn.disabled = currentSlide === 0;
+        if (nextBtn) nextBtn.disabled = currentSlide === TOTAL_SLIDES - 1;
+      } catch (err) {
+        console.error('Erro ao atualizar interface de navegação:', err);
+      }
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= TOTAL_SLIDES) return;
+      currentSlide = index;
+      updateNavigationUI();
+
+      if (isScrollMode) {
+        const target = document.getElementById(`slide-${index}`);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < TOTAL_SLIDES - 1) {
+        goToSlide(currentSlide + 1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        goToSlide(currentSlide - 1);
+      }
+    }
+
+    function restartPresentation() {
+      goToSlide(0);
+    }
+
+    function toggleViewMode() {
+      isScrollMode = !isScrollMode;
+      const body = document.body;
+      const footer = document.getElementById('slideFooter');
+      const main = document.getElementById('presentationMain');
+      const label = document.getElementById('modeToggleLabel');
+      const btn = document.getElementById('modeToggleBtn');
+
+      if (isScrollMode) {
+        body.classList.remove('mode-slides');
+        body.classList.add('mode-scroll');
+        if (footer) footer.classList.add('hidden');
+        if (main) main.classList.remove('pb-20');
+        if (label) label.textContent = 'Modo Slides';
+        if (btn) btn.setAttribute('aria-pressed', 'true');
+
+        // Rola suavemente até o slide atual na visualização contínua
+        const target = document.getElementById(`slide-${currentSlide}`);
+        if (target) {
+          setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
+      } else {
+        body.classList.remove('mode-scroll');
+        body.classList.add('mode-slides');
+        if (footer) footer.classList.remove('hidden');
+        if (main) main.classList.add('pb-20');
+        if (label) label.textContent = 'Ver Tudo';
+        if (btn) btn.setAttribute('aria-pressed', 'false');
+        updateNavigationUI();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    }
+
+    /* =========================================================================
+       3. SLIDE 3 — PILARES INTERATIVOS
+       ========================================================================= */
+    function selectPillar(index) {
+      const data = pillarsData[index];
+      if (!data) return;
+
+      // Atualiza visual dos botões laterais
+      const buttons = document.querySelectorAll('.pillar-btn');
+      buttons.forEach((btn, idx) => {
+        const badge = btn.querySelector('.pillar-badge');
+        const sub = btn.querySelector('.pillar-sub');
+        const isActive = idx === index;
+
+        btn.setAttribute('aria-selected', String(isActive));
+
+        if (isActive) {
+          btn.className = 'pillar-btn w-full text-left p-5 rounded-xl border border-navy bg-navy text-offwhite transition-colors flex items-start gap-4';
+          if (badge) badge.className = 'pillar-badge w-10 h-10 rounded-lg bg-offwhite text-navy flex items-center justify-center shrink-0 font-extrabold text-sm';
+          if (sub) sub.className = 'pillar-sub text-xs mt-1 leading-relaxed text-offwhite-alt';
+        } else {
+          btn.className = 'pillar-btn w-full text-left p-5 rounded-xl border border-offwhite-border bg-white text-navy hover:border-navy transition-colors flex items-start gap-4';
+          if (badge) badge.className = 'pillar-badge w-10 h-10 rounded-lg bg-offwhite-alt text-navy flex items-center justify-center shrink-0 font-bold text-sm';
+          if (sub) sub.className = 'pillar-sub text-xs mt-1 leading-relaxed text-ink-muted';
+        }
+      });
+
+      // Renderiza o painel de detalhes com animação suave
+      const panel = document.getElementById('pillarDetailPanel');
+      if (!panel) return;
+
+      const listItemsHtml = data.classroomUse
+        .map(
+          (item) => `
+          <li class="flex items-start gap-2.5 text-sm text-ink-secondary">
+            <span class="w-5 h-5 rounded bg-navy text-offwhite flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">✓</span>
+            <span>${item}</span>
+          </li>`
+        )
+        .join('');
+
+      panel.innerHTML = `
+        <div class="panel-fade space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-offwhite-border">
+            <span class="px-2.5 py-1 rounded bg-navy text-offwhite text-[11px] font-bold uppercase tracking-widest">${data.code}</span>
+            <span class="text-xs font-semibold text-ink-muted">${data.concept}</span>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xl sm:text-2xl font-extrabold text-navy">${data.title}</h3>
+            <p class="text-sm sm:text-base text-ink-secondary leading-relaxed">${data.summary}</p>
+          </div>
+
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-navy">Como aplicar na escola</h4>
+            <ul class="space-y-2.5">${listItemsHtml}</ul>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+            <div class="p-4 rounded-lg bg-offwhite border border-offwhite-border space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Uso Sem Técnica</p>
+              <p class="text-xs sm:text-sm text-ink-secondary italic">${data.before}</p>
+            </div>
+            <div class="p-4 rounded-lg bg-navy text-offwhite space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-offwhite-alt opacity-80">Com Técnica Computacional</p>
+              <p class="text-xs sm:text-sm text-offwhite font-medium">${data.after}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       4. SLIDE 4 — ALTERNÂNCIA DE ABAS (ENQUETE vs. RADAR ÉTICO IA)
+       ========================================================================= */
+    function switchInteractionTab(tabName) {
+      const btnPoll = document.getElementById('tabBtnPoll');
+      const btnRadar = document.getElementById('tabBtnRadar');
+      const panelPoll = document.getElementById('tabPanelPoll');
+      const panelRadar = document.getElementById('tabPanelRadar');
+
+      if (tabName === 'poll') {
+        btnPoll.className = 'px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 bg-navy text-offwhite';
+        btnRadar.className = 'px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 text-navy hover:bg-white';
+        btnPoll.setAttribute('aria-selected', 'true');
+        btnRadar.setAttribute('aria-selected', 'false');
+        panelPoll.classList.remove('hidden');
+        panelRadar.classList.add('hidden');
+      } else {
+        btnRadar.className = 'px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 bg-navy text-offwhite';
+        btnPoll.className = 'px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-colors flex items-center gap-2 text-navy hover:bg-white';
+        btnRadar.setAttribute('aria-selected', 'true');
+        btnPoll.setAttribute('aria-selected', 'false');
+        panelRadar.classList.remove('hidden');
+        panelPoll.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+       5. SLIDE 4 (ABA 1) — ENQUETE AO VIVO COM A TURMA
+       ========================================================================= */
+    function renderPoll() {
+      const container = document.getElementById('pollOptionsContainer');
+      const totalDisplay = document.getElementById('pollTotalVotes');
+      if (!container) return;
+
+      const totalVotes = pollOptions.reduce((sum, opt) => sum + opt.votes, 0);
+      if (totalDisplay) totalDisplay.textContent = String(totalVotes);
+
+      container.innerHTML = pollOptions
+        .map((opt) => {
+          const percent = totalVotes > 0 ? Math.round((opt.votes / totalVotes) * 100) : 0;
+          return `
+            <button
+              type="button"
+              onclick="castPollVote(${opt.id})"
+              class="w-full text-left p-4 rounded-xl border border-offwhite-border bg-offwhite hover:border-navy hover:bg-white transition-colors group"
+            >
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-md bg-navy text-offwhite text-xs font-bold flex items-center justify-center shrink-0 group-hover:bg-navy-light">
+                    ${String.fromCharCode(65 + opt.id)}
+                  </span>
+                  <span class="text-sm sm:text-base font-bold text-navy">${opt.label}</span>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                  <span class="text-xs font-semibold text-ink-muted">${opt.votes} ${opt.votes === 1 ? 'voto' : 'votos'}</span>
+                  <span class="px-2 py-0.5 rounded bg-navy text-offwhite text-xs font-extrabold min-w-[46px] text-center">${percent}%</span>
+                </div>
+              </div>
+
+              <!-- Barra horizontal sólida azul marinho sobre trilha off-white -->
+              <div class="w-full h-3 rounded-full bg-offwhite-alt overflow-hidden border border-offwhite-border">
+                <div class="h-full bg-navy solid-bar-fill rounded-full" style="width: ${percent}%;"></div>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function showPollNotice(text) {
+      const fb = document.getElementById('pollFeedback');
+      if (!fb) return;
+      fb.textContent = text;
+      fb.classList.remove('hidden');
+      clearTimeout(window._pollFeedbackTimer);
+      window._pollFeedbackTimer = setTimeout(() => {
+        fb.classList.add('hidden');
+      }, 2400);
+    }
+
+    function castPollVote(optionId) {
+      const target = pollOptions.find((o) => o.id === optionId);
+      if (!target) return;
+      target.votes += 1;
+      renderPoll();
+      showPollNotice(`+1 voto registrado em: "${target.label}"`);
+    }
+
+    function simulatePollVotes() {
+      // Distribuição realista simulando votação de uma sala de aula
+      const weights = [3, 3, 5, 1];
+      pollOptions.forEach((opt, i) => {
+        opt.votes += weights[i];
+      });
+      renderPoll();
+      showPollNotice('12 votos simulados adicionados para demonstração em sala.');
+    }
+
+    function resetPoll() {
+      pollOptions.forEach((opt) => {
+        opt.votes = 0;
+      });
+      renderPoll();
+      showPollNotice('Enquete zerada e pronta para uma nova rodada de votação.');
+    }
+
+    /* =========================================================================
+       6. SLIDE 4 (ABA 2) — PROTÓTIPO: RADAR ÉTICO IA
+       ========================================================================= */
+    function renderRadarScenarios() {
+      const listEl = document.getElementById('radarScenarioList');
+      if (!listEl) return;
+
+      listEl.innerHTML = radarScenarios
+        .map((sc) => {
+          const isSelected = sc.id === activeRadarId;
+          const classes = isSelected
+            ? 'w-full text-left p-4 rounded-xl border-2 border-navy bg-navy text-offwhite transition-colors'
+            : 'w-full text-left p-4 rounded-xl border border-offwhite-border bg-offwhite text-navy hover:border-navy hover:bg-white transition-colors';
+
+          const tagClass = isSelected
+            ? 'text-[10px] font-bold uppercase tracking-wider text-offwhite-alt opacity-85'
+            : 'text-[10px] font-bold uppercase tracking-wider text-ink-muted';
+
+          return `
+            <button type="button" onclick="selectRadarScenario(${sc.id})" class="${classes}">
+              <span class="${tagClass}">Cenário 0${sc.id + 1}</span>
+              <p class="text-sm font-bold mt-1 leading-snug">${sc.shortTitle}</p>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function selectRadarScenario(id) {
+      const scenario = radarScenarios.find((s) => s.id === id);
+      if (!scenario) return;
+      activeRadarId = id;
+      renderRadarScenarios();
+
+      const output = document.getElementById('radarOutputPanel');
+      if (!output) return;
+
+      output.innerHTML = `
+        <div class="panel-fade space-y-6">
+          <!-- Cabeçalho do Diagnóstico -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-offwhite-border">
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-widest text-ink-muted">Diagnóstico do Radar Ético IA</p>
+              <h4 class="text-lg sm:text-xl font-extrabold text-navy leading-snug">${scenario.shortTitle}</h4>
+            </div>
+            <span class="shrink-0 self-start px-3.5 py-1.5 rounded-md text-xs font-extrabold uppercase tracking-wider ${scenario.badgeStyle}">
+              ${scenario.classification}
+            </span>
+          </div>
+
+          <!-- Exemplo de comando analisado -->
+          <div class="p-4 rounded-lg bg-offwhite border border-offwhite-border">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1">Exemplo de interação analisada</p>
+            <p class="text-sm text-navy font-medium italic">${scenario.promptSample}</p>
+          </div>
+
+          <!-- Barra Sólida de Nível de Autonomia do Aluno -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-navy">
+              <span>Nível de Autonomia do Aluno</span>
+              <span>${scenario.autonomyLabel}</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full bg-offwhite-alt border border-offwhite-border overflow-hidden">
+              <div class="h-full bg-navy solid-bar-fill rounded-full" style="width: ${scenario.autonomy}%;"></div>
+            </div>
+          </div>
+
+          <!-- Análise Crítica e Sugestão Prática -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-offwhite border border-offwhite-border space-y-1.5">
+              <h5 class="text-xs font-extrabold uppercase tracking-wider text-navy">Análise Crítica</h5>
+              <p class="text-sm text-ink-secondary leading-relaxed">${scenario.analysis}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-navy text-offwhite space-y-1.5">
+              <h5 class="text-xs font-extrabold uppercase tracking-wider text-offwhite-alt opacity-85">Sugestão Prática de Melhoria</h5>
+              <p class="text-sm text-offwhite leading-relaxed">${scenario.improvement}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       7. SLIDE 5 — CHECKLIST INTERATIVO DE COMPROMISSO DA TURMA
+       ========================================================================= */
+    function updateCommitments() {
+      const checks = document.querySelectorAll('.commitment-check');
+      const counter = document.getElementById('commitmentCounter');
+      const msg = document.getElementById('commitmentMessage');
+
+      let count = 0;
+      checks.forEach((chk) => {
+        if (chk.checked) count++;
+      });
+
+      if (counter) counter.textContent = `${count} / ${checks.length}`;
+
+      if (msg) {
+        if (count === 0) {
+          msg.textContent = 'Clique nos itens acima para firmar o pacto da turma.';
+        } else if (count < checks.length) {
+          msg.textContent = `Ótimo começo! Faltam ${checks.length - count} compromisso(s) para concluir o pacto.`;
+        } else {
+          msg.textContent = 'Pacto firmado! A turma está pronta para usar a IA com ética, crítica e autoria.';
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. EVENTOS DE TECLADO, GESTOS DE TOQUE (MOBILE) E INICIALIZAÇÃO
+       ========================================================================= */
+    document.addEventListener('keydown', (event) => {
+      // Evita interferir se o usuário estiver focado em um checkbox ou botão específico de entrada
+      const tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (!isScrollMode) {
+        if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+          event.preventDefault();
+          nextSlide();
+        } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+          event.preventDefault();
+          prevSlide();
+        }
+      }
+    });
+
+    // Suporte discreto a swipe horizontal no celular quando em Modo Slides
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        if (isScrollMode || !e.changedTouches || !e.changedTouches.length) return;
+        touchStartX = e.changedTouches[0].screenX;
+        touchStartY = e.changedTouches[0].screenY;
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        if (isScrollMode || !e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].screenX - touchStartX;
+        const dy = e.changedTouches[0].screenY - touchStartY;
+
+        // Só troca de slide se o gesto for claramente horizontal
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0) nextSlide();
+          else prevSlide();
+        }
+      },
+      { passive: true }
+    );
+
+    // Atualiza indicador de slide ativo durante rolagem no modo "Ver Tudo"
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!isScrollMode) return;
+        const sections = document.querySelectorAll('.slide-section');
+        const scrollMarker = window.scrollY + 180;
+
+        sections.forEach((sec, idx) => {
+          const top = sec.offsetTop;
+          const height = sec.offsetHeight;
+          if (scrollMarker >= top && scrollMarker < top + height) {
+            if (currentSlide !== idx) {
+              currentSlide = idx;
+              updateNavigationUI();
+            }
+          }
+        });
+      },
+      { passive: true }
+    );
+
+    // Inicialização segura ao carregar a página
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        updateNavigationUI();
+        selectPillar(0);
+        renderPoll();
+        selectRadarScenario(0);
+        updateCommitments();
+      } catch (error) {
+        console.error('Erro na inicialização da apresentação:', error);
+      }
+    });
+  </script>
+</body>
+</html>
